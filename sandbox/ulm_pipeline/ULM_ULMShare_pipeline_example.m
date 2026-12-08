@@ -10,10 +10,10 @@ clear all; close all;
 addpath(fullfile(ustb_path(), 'sandbox', 'ulm_pipeline'));
 addpath(fullfile(ustb_path(), 'sandbox', 'OpenHRF'));   % openhrf_to_uff
 
-data_folder = fullfile(ustb_path(), 'sandbox', 'OpenHRF', 'Data', 'OpenH-RF', 'ulmshare', 'mouse_16_acquisition_1');
-track_folder = fullfile(data_folder, 'tracks');
-if ~exist(track_folder, 'dir'), mkdir(track_folder); end
-buffers = 50;                   % 50:149 for the full Grade A acquisition
+%data_folder = fullfile(ustb_path(), 'sandbox', 'OpenHRF', 'Data', 'OpenH-RF', 'ulmshare', 'mouse_16_acquisition_1');
+data_folder = fullfile('/Volumes', 'Passport', 'data', 'OpenH-RF', 'ulmshare', 'mouse_16_acquisition_1');
+
+buffers = 0;                   % 50:149 for the full Grade A acquisition
 
 % Beamforming grid: 25 um axially as the ULMShare reference processing,
 % 31.25 um laterally. fwhm and normalization_sigma are in pixels and were
@@ -27,12 +27,19 @@ scan.z_axis = (2.5e-3:25e-6:10e-3-25e-6).';
 
 %% Dataset-dependent parameters
 p = ulm_pipeline_parameters();
-p.svd_cutoff = 0.15;            % removes the first 59 of 400 components (ULMShare: 0.05)
+p.svd_cutoff = 20;            % Cutoff 19 components (ULMShare: 0.05)
 p.receive_window = uff.window.hanning;
 p.batch_size = 10;
-p.use_lag1 = true;              % as ULMShare
+p.use_lag1 = false;              % as ULMShare
+p.normalization_sigma = 9;      % TGC, 0 disables it
 p.number_of_particles = 300;
 p.max_linking_distance = 1.5;   % [lambda] (~150 mm/s at 1 kHz)
+
+%% Make folder to keep track of parameters used
+track_base = fullfile(ustb_path(), 'sandbox', 'OpenHRF', 'Data', 'results', 'mouse_16_acquisition_1');
+run_tag      = sprintf('cut%g_tgc%d_lag%d_np%d', (p.svd_cutoff-1), p.normalization_sigma, p.use_lag1, p.number_of_particles);
+track_folder = fullfile(track_base, 'tracks', run_tag);
+if ~exist(track_folder, 'dir'), mkdir(track_folder); end
 
 %% Process one buffer at a time; existing tracks are reused
 for n_buffer = buffers
@@ -52,8 +59,21 @@ for n_buffer = buffers
 end
 
 %% Render
-ulm_pipeline_show(track_folder, scan, p, 'ULMShare mouse 16');
+ulm_pipeline_show(track_folder, scan, p, 'ULMShare mouse 16', 'mode', 'density'); % All buffers
 
+%% Render separate images per buffer
+tracks_root = fullfile(track_base, 'tracks');
+for tag = ["cut19_tgc0_lag0_np300", "cut19_tgc0_lag1_np300", 'cut19_tgc9_lag1_np300', 'cut19_tgc9_lag0_np300']
+    ulm_pipeline_show(fullfile(tracks_root, tag), scan, p, tag, 'mode', 'density', 'buffers', 50);
+end
+
+% Separate plots for each buffer
+% for b = [0 50 399]
+%     ulm_pipeline_show(track_folder, scan, p, sprintf('Buffer %d', b), 'mode', 'density', 'buffers', b);
+% end
+
+
+%%
 function channel_data = load_buffer(buffer_file)
 % openhrf_to_uff corrects the ULMShare geometry (100 um pitch, +2.56 us
 % receive time offset); the stored 1540 m/s is kept
