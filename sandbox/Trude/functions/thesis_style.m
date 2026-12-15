@@ -13,6 +13,8 @@ function s = thesis_style(on)
 %     s.save(fig, fullfile(fig_dir, 'my_figure'));     % writes my_figure.pdf
 %
 %   Change the values below once, and every script that calls thesis_style follows.
+%   Written with assistance from Claude (Anthropic), 2026.
+
 
 if nargin < 1, on = true; end
 

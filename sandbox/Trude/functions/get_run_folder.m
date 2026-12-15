@@ -23,6 +23,8 @@ function run_folder = get_run_folder(runs_root, p, info)
 
 % Ignored when comparing runs: set from the data (framerate) or do not change the tracks
 % (batch_size only changes memory use, keep_b_data only what is saved, code only CPU/GPU)
+% Written with assistance from Claude (Anthropic), 2026.
+
 RUNTIME_FIELDS = {'framerate', 'batch_size', 'keep_b_data', 'code'};
 
 if nargin < 3, info = struct(); end
